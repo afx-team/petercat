@@ -74,6 +74,7 @@ Deployment solution: [AWS](https://aws.amazon.com) + [Supabase](https://supabase
 Here you can find the complete guides:
 - [Self-Hosting - Start the Service Locally](./docs/guides/self_hosted_local.md)
 - [Self-Hosting - Deploy to AWS](./docs/guides/self_hosted_aws.md)
+- [Self-Hosting - Deploy to Floo](./docs/guides/self_hosted_floo.md)
 
 
 ![Deployment Solution](https://mdn.alipayobjects.com/huamei_j8gzmo/afts/img/A*0_aUTJpyx1YAAAAAAAAAAAAADrPSAQ/original)
