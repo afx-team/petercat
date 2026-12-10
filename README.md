@@ -71,6 +71,7 @@
 
 - [私有化部署 - 本地启动服务](./docs/guides/self_hosted_local_cn.md)
 - [私有化部署 - 部署到 AWS ](./docs/guides/self_hosted_aws_cn.md)
+- [私有化部署 - 部署到 Floo](./docs/guides/self_hosted_floo.md)
 
 ![架构方案](https://mdn.alipayobjects.com/huamei_j8gzmo/afts/img/A*0_aUTJpyx1YAAAAAAAAAAAAADrPSAQ/original)
 
