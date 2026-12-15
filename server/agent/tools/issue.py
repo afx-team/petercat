@@ -1,12 +1,22 @@
 import json
+from collections.abc import Iterable
+from itertools import islice
 from typing import Optional
+
 from github import Auth, Github, Issue
 from langchain.tools import tool
-from github.PaginatedList import PaginatedList
 
 from agent.tools.helper import need_github_login
 
 DEFAULT_REPO_NAME = "ant-design/ant-design"
+
+
+def _limit_issues(
+    issues: Iterable[Issue.Issue], filter_num: int | str | None, max_num: int | None
+):
+    # Filter before limiting without fetching every page from GitHub.
+    excluded = str(filter_num)
+    return islice((issue for issue in issues if str(issue.number) != excluded), max_num)
 
 
 def factory(token: Optional[Auth.Token]):
@@ -47,7 +57,7 @@ def factory(token: Optional[Auth.Token]):
         state: Optional[str] = "all",
         sort: Optional[str] = "created",
         order: Optional[str] = "desc",
-        filter_num: Optional[str] = "",
+        filter_num: int | str | None = None,
     ):
         """
         Fetches issues from the configured repository
@@ -57,7 +67,7 @@ def factory(token: Optional[Auth.Token]):
         :param state: The state of the issue, e.g: open, closed, all
         :param sort: The sorting method, e.g: created, updated, comments
         :param order: The order of the sorting, e.g: asc, desc
-        :filter_num: The number of the issue to filtered out. If it's empty, no filtering will be performed
+        :param filter_num: The current issue number to exclude from the results
         """
         g = Github()
         try:
@@ -65,15 +75,14 @@ def factory(token: Optional[Auth.Token]):
             repo = g.get_repo(repo_name)
 
             # Retrieve a list of issues from the repository
-            issues = repo.get_issues(state=state, sort=sort, direction=order)[:max_num]
+            issues = repo.get_issues(state=state, sort=sort, direction=order)
 
             issues_list = [
                 {
                     "issue_name": f"Issue #{issue.number} - {issue.title}",
                     "issue_url": issue.html_url,
                 }
-                for issue in issues
-                if issue.number != filter_num
+                for issue in _limit_issues(issues, filter_num, max_num)
             ]
             return json.dumps(issues_list)
         except Exception as e:
@@ -87,6 +96,7 @@ def factory(token: Optional[Auth.Token]):
         max_num: Optional[int] = 5,
         sort: Optional[str] = "created",
         order: Optional[str] = "asc",
+        filter_num: int | str | None = None,
     ):
         """
         Search Issues Or PR from repository by keyword
@@ -96,7 +106,7 @@ def factory(token: Optional[Auth.Token]):
         :param max_num: The maximum number of issues / pr to fetch
         :param sort: The sorting method, e.g: created, updated, comments
         :param order: The order of the sorting, e.g: asc, desc
-        :param state: The state of the issue, e.g: open, closed, all
+        :param filter_num: The current issue number to exclude from the results
         """
         if token is None:
             g = Github()
@@ -105,17 +115,14 @@ def factory(token: Optional[Auth.Token]):
 
         try:
             search_query = f"{keyword} in:title,body,comments repo:{repo_name}"
-            # Retrieve a list of open issues from the repository
-            issues: PaginatedList[Issue.Issue] = g.search_issues(
-                query=search_query, sort=sort, order=order
-            )[:max_num]
+            issues = g.search_issues(query=search_query, sort=sort, order=order)
 
             issues_list = [
                 {
                     "issue_name": f"{'PR' if issue.pull_request else 'Issue'} #{issue.number} - {issue.title}",
                     "issue_url": issue.html_url,
                 }
-                for issue in issues
+                for issue in _limit_issues(issues, filter_num, max_num)
             ]
             return json.dumps(issues_list)
         except Exception as e:
